@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TALK">
+<title>TALK</title>
+<style>
+:root{
+  --bg:#f7f8fa;--app:#fff;--bar:#fff;--bar-chat:rgba(140,171,217,.94);
+  --txt:#111;--sub:#666;--border:#eceef2;--scroll:#8cabd9;
+  --bub-other:#fff;--txt-other:#111;--bub-me:#85e249;--txt-me:#111;
+  --input-bg:#f2f4f7;--acc:#06c755;--sec:#eef0f4;--sec-txt:#222;
+  --sheet:#fff;--chip:#rgba(0,0,0,.06);
+}
+body.night{
+  --bg:#0b090d;--app:#131017;--bar:#18131d;--bar-chat:rgba(28,18,34,.95);
+  --txt:#f5eef2;--sub:#b59aa8;--border:#2a1f30;--scroll:#120d16;
+  --bub-other:#241a29;--txt-other:#f7edf2;--bub-me:#9d2458;--txt-me:#fff;
+  --input-bg:#221927;--acc:#e03e7b;--sec:#281e2e;--sec-txt:#e8d6df;
+  --sheet:#1b1521;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;width:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden}
+.app{display:flex;flex-direction:column;height:100%;width:100%;max-width:680px;margin:0 auto;background:var(--app);box-shadow:0 0 28px rgba(0,0,0,.18)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 10px;background:var(--bar);border-bottom:1px solid var(--border);flex-shrink:0;z-index:3}
+.bar.chat{background:var(--bar-chat);backdrop-filter:blur(8px)}
+.title{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;align-items:center;gap:6px;min-width:0}
+button{font-family:inherit;border:none;cursor:pointer;border-radius:8px;font-size:12.5px;font-weight:600}
+button.pri{background:var(--acc);color:#fff;padding:8px 14px}
+button.sec{background:var(--sec);color:var(--sec-txt);padding:6px 10px}
+button.red{background:#4a1824;color:#ff8fa8;padding:7px 12px}
+body:not(.night) button.red{background:#fdecea;color:#c62828}
+button.icon{background:transparent;font-size:19px;padding:5px;color:var(--txt)}
+.subbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;z-index:2}
+.moodpill{display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--sec);color:var(--sec-txt);white-space:nowrap;cursor:pointer}
+.moodbar{width:46px;height:6px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden}
+.moodfill{height:100%;background:linear-gradient(90deg,#ff80ab,#e03e7b);transition:width .3s}
+.sitpill{padding:4px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--sec);color:var(--sec-txt);white-space:nowrap;cursor:pointer}
+.list{flex:1;overflow-y:auto;background:var(--app)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.item:active{opacity:.75}
+.av{width:50px;height:50px;border-radius:19px;background:var(--sec);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--txt);flex-shrink:0;overflow:hidden}
+.av.sm{width:35px;height:35px;font-size:14px;border-radius:14px}
+.av.lg{width:76px;height:76px;font-size:26px;border-radius:28px;margin:0 auto 8px}
+.av img{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:0}
+.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{font-size:11px;color:var(--sub);flex-shrink:0}
+.prev{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.scroll{flex:1;overflow-y:auto;background-color:var(--scroll);background-size:cover;background-position:center;padding:12px;display:flex;flex-direction:column;gap:8px}
+.date{align-self:center;background:rgba(0,0,0,.35);color:#fff;font-size:11px;padding:3px 11px;border-radius:99px;margin:4px 0}
+.msg{display:flex;align-items:flex-end;gap:7px;max-width:85%}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.other{align-self:flex-start}
+.col{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sname{font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);margin-left:2px}
+.bwrap{display:flex;align-items:flex-end;gap:5px}
+.msg.me .bwrap{flex-direction:row-reverse}
+.bub{position:relative;padding:9px 13px;border-radius:17px;font-size:14.5px;line-height:1.48;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer}
+.msg.other .bub{background:var(--bub-other);color:var(--txt-other);border-top-left-radius:4px}
+.msg.me .bub{background:var(--bub-me);color:var(--txt-me);border-top-right-radius:4px}
+.bub.stamp{background:transparent!important;box-shadow:none;font-size:44px;padding:2px 4px;line-height:1.1}
+.typing{display:inline-flex;gap:4px;padding:11px 14px;border-radius:17px;background:var(--bub-other);border-top-left-radius:4px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--sub);animation:blink 1.2s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1.1)}}
+.mmeta{font-size:10px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);line-height:1.25;flex-shrink:0;text-align:right}
+.err{align-self:center;max-width:92%;background:#2b1218;color:#ffb4c4;border:1px solid #6e2639;border-radius:12px;padding:10px 12px;font-size:12px;white-space:pre-wrap;word-break:break-word}
+body:not(.night) .err{background:#fff3f2;color:#b71c1c;border-color:#f5c2c0}
+.inputbar{display:flex;align-items:flex-end;gap:7px;padding:8px 10px;background:var(--bar);border-top:1px solid var(--border);flex-shrink:0}
+.inputbar textarea{flex:1;border:none;background:var(--input-bg);color:var(--txt);border-radius:19px;padding:9px 14px;font-size:15px;font-family:inherit;max-height:110px;resize:none;outline:none}
+.send{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send:disabled{opacity:.4}
+.stamps{display:none;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:var(--bar);border-top:1px solid var(--border);flex-shrink:0}
+.stamps.show{display:grid}
+.stamps button{font-size:25px;background:var(--sec);border-radius:10px;padding:6px 0}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:50;align-items:flex-end;justify-content:center}
+.modal.show{display:flex}
+.sheet{width:100%;max-width:540px;max-height:90vh;background:var(--sheet);color:var(--txt);border-radius:18px 18px 0 0;padding:18px;overflow-y:auto}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:5px}
+.field input[type="text"],.field input[type="password"],.field textarea,.field select{width:100%;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:14px;font-family:inherit;background:var(--input-bg);color:var(--txt)}
+.status{font-size:12px;padding:8px 10px;border-radius:8px;margin-top:8px;background:var(--sec);color:var(--txt);white-space:pre-wrap}
+.status.ok{background:#163320;color:#8ce99a}
+body:not(.night) .status.ok{background:#e8f5e9;color:#1b5e20}
+.status.ng{background:#3b151e;color:#ff9eb3}
+body:not(.night) .status.ng{background:#ffebee;color:#b71c1c}
+.picbtn{display:inline-block;background:var(--sec);color:var(--sec-txt);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+.camo{position:fixed;inset:0;background:#fff;color:#111;z-index:100;display:flex;flex-direction:column;padding:20px}
+.camo h2{margin:0 0 12px;font-size:20px}
+.camo ul{padding-left:20px;line-height:2;font-size:15px}
+.lock{position:fixed;inset:0;background:#0b090d;color:#fff;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
+.lock input{font-size:22px;letter-spacing:8px;text-align:center;width:180px;padding:10px;border-radius:12px;border:1px solid #3a2a44;background:#1b1521;color:#fff}
+</style>
+</head>
+<body class="night">
+<div class="app" id="app"></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="overlay"></div>
+<script>
+const KEY="LINE_AI_V8_STATE";
+const OLD_KEYS=["LINE_AI_V7_STATE","LINE_AI_V6_STATE"];
+const STAMPS=["❤️","😘","🔥","💦","🥺","💋","😳","🙈","🍷","🛏️","✨","👍"];
+const MOODS=[
+  {lv:0,label:"平常",pct:20,prompt:"【現在のムード: 平常・日常会話】最初は普段通りの自然で落ち着いた雑談トーンで話す。少し余裕がありつつ、相手との距離を測っている。"},
+  {lv:1,label:"ほろ酔い",pct:45,prompt:"【現在のムード: ほろ酔い・距離接近】少し心が緩んでガードが下がっている。甘い相槌や距離の近いからかいが増え、声のトーンが柔らかくなる。"},
+  {lv:2,label:"密着",pct:75,prompt:"【現在のムード: 密着・甘々誘惑】完全に2人きりの親密な空気。吐息や体温が伝わるような密着感で、少し大胆に誘惑したり甘えたりしてくる。「…」や「♡」も自然に出る。"},
+  {lv:3,label:"限界突破",pct:100,prompt:"【現在のムード: 限界突破・理性崩壊】理性が完全に飛んで夢中になっている状態。隠しきれない欲求や甘い本音がストレートに漏れ出し、濃厚で濃密な距離感で求めてくる。"}
+];
+const SITUATIONS=[
+  {id:"none",label:"指定なし",desc:""},
+  {id:"bed",label:"深夜のベッド",desc:"【現在の場面: 深夜のベッドの中】部屋は暗く、2人きりで布団の中で密着しながら小声でスマホを打っている空気感。"},
+  {id:"bath",label:"お風呂上がり",desc:"【現在の場面: お風呂上がり】火照った体で薄着のまま、まだ髪が湿っている無防備な状態。"},
+  {id:"car",label:"2人きりの車内",desc:"【現在の場面: 夜の駐車場・2人きりの車内】外から見えない密室で、隣同士の距離が近くてドキドキしている空気感。"},
+  {id:"secret",label:"秘密の昼下がり",desc:"【現在の場面: 周りには内緒の昼下がり】誰かにバレたらまずいスリルを抱えながら、こっそり送り合っている状態。"}
+];
+const DEFAULT_CHARS=[
+  {
+    id:"c1",
+    name:"美咲",
+    role:"秘密の大人の関係",
+    callMe:"",
+    mood:1,
+    situation:"none",
+    prompt:"あなたは30代後半の色気のある年上の女性で、俺とは気心知れた秘密の大人の関係。小説みたいな大げさな演技やAIっぽい長文は一切禁止。句点（。）は使わず、ひらがな多めのラフなタメ口で1〜2行の超短文を返す。",
+    icon:"",
+    bg:""
+  },
+  {
+    id:"c2",
+    name:"結衣",
+    role:"夜は甘々になる彼女",
+    callMe:"",
+    mood:1,
+    situation:"none",
+    prompt:"あなたは俺の彼女。普段は気さくで可愛いけど、2人きりになるとすぐ甘えて大胆になるタイプ。句点（。）は使わず、スマホで打つリアルな短文タメ口（1〜2行）でテンポよく返す。",
+    icon:"",
+    bg:""
+  }
+];
+
+let state=loadState();
+let view={page:"list",chatId:null};
+let resolvedModel=state.model||"";
+let showStamps=false;
+let isTyping=false;
+let camoMode=false;
+let locked=!!state.passcode;
+let tempIcon="";
+let tempBg="";
+
+function loadState(){
+  try{
+    let raw=localStorage.getItem(KEY);
+    if(!raw){
+      for(const ok of OLD_KEYS){
+        raw=localStorage.getItem(ok);
+        if(raw) break;
+      }
+    }
+    if(raw){
+      const p=JSON.parse(raw);
+      const savedModel=(p.model&&!p.model.includes("2.5-flash"))?p.model:"";
+      return {
+        apiKey:p.apiKey||"",
+        model:savedModel,
+        night:p.night!==undefined?p.night:true,
+        splitReply:p.splitReply!==undefined?p.splitReply:true,
+        passcode:p.passcode||"",
+        chars:Array.isArray(p.chars)&&p.chars.length?p.chars.map(c=>({
+          bg:"",callMe:"",mood:1,situation:"none",...c
+        })):DEFAULT_CHARS,
+        chats:p.chats||{}
+      };
+    }
+  }catch(e){}
+  return {apiKey:"",model:"",night:true,splitReply:true,passcode:"",chars:DEFAULT_CHARS,chats:{}};
+}
+function saveState(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+  }catch(e){
+    alert("保存容量の上限に達しました。古いトーク履歴を消去するか、画像を小さめにしてください。");
+  }
+}
+function applyTheme(){
+  document.body.className=state.night?"night":"";
+}
+function nowTime(){return new Date().toTimeString().slice(0,5);}
+function todayStr(){const d=new Date();return `${d.getMonth()+1}/${d.getDate()}`;}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+function avatarHtml(ch,sizeClass){
+  const cls="av"+(sizeClass?" "+sizeClass:"");
+  if(ch&&ch.icon) return `<div class="${cls}"><img src="${esc(ch.icon)}" alt=""></div>`;
+  const initial=(ch&&ch.name?ch.name.trim().slice(0,1):"A")||"A";
+  return `<div class="${cls}">${esc(initial)}</div>`;
+}
+
+function resizeImage(file,maxSize,quality){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>maxSize||h>maxSize){
+          if(w>h){h=Math.round(h*maxSize/w);w=maxSize;}
+          else{w=Math.round(w*maxSize/h);h=maxSize;}
+        }
+        const canvas=document.createElement("canvas");
+        canvas.width=w;canvas.height=h;
+        canvas.getContext("2d").drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL("image/jpeg",quality));
+      };
+      img.onerror=reject;
+      img.src=e.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function detectModel(apiKey){
+  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+  if(!res.ok){
+    const txt=await res.text();
+    throw new Error(`モデル取得失敗 (${res.status}): ${txt.slice(0,140)}`);
+  }
+  const data=await res.json();
+  const list=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent"));
+  const names=list.map(m=>m.name.replace(/^models\//,""));
+  const pref=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3-flash-preview","gemini-2.5-flash-lite","gemini-2.0-flash","gemini-flash-latest"];
+  for(const p of pref) if(names.includes(p)) return p;
+  const usable=names.find(n=>n.includes("flash")&&n!=="gemini-2.5-flash");
+  return usable||names[0]||"gemini-3.5-flash-lite";
+}
+
+function buildSystemInstruction(ch,extraDirective){
+  const moodObj=MOODS[ch.mood||0]||MOODS[0];
+  const sitObj=SITUATIONS.find(s=>s.id===ch.situation)||SITUATIONS[0];
+  const parts=[
+    ch.prompt||"あなたは気さくで親密な女性。LINEのように短く自然なタメ口で返す。",
+    ch.callMe?`【相手の呼び方】ユーザーのことを必ず「${ch.callMe}」と呼ぶ。`:"",
+    moodObj.prompt,
+    sitObj.desc,
+    "【共通の会話ルール】句点（。）は基本使わず、スマホで打つリアルなLINE文面にする。1回の返信は短めにまとめ、2〜3通に分けて連投する場合は改行「\\n\\n」で区切る。AIっぽい説明・説教・メタ発言は絶対禁止。",
+    extraDirective||""
+  ].filter(Boolean);
+  return parts.join("\n");
+}
+
+async function callGemini(ch,messages,extraDirective){
+  if(!state.apiKey) throw new Error("APIキーが未設定です。右上の「⚙」から入力してください。");
+  let activeModel=state.model||resolvedModel;
+  if(!activeModel){
+    activeModel=await detectModel(state.apiKey);
+    resolvedModel=activeModel;
+    state.model=activeModel;
+    saveState();
+  }
+  const contents=messages.filter(m=>!m.isError).slice(-20).map(m=>({
+    role:m.role==="user"?"user":"model",
+    parts:[{text:m.isStamp?`[スタンプ送信: ${m.text}]`:m.text}]
+  }));
+  const body={
+    systemInstruction:{parts:[{text:buildSystemInstruction(ch,extraDirective)}]},
+    contents
+  };
+  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  });
+  if(!res.ok){
+    const txt=await res.text();
+    throw new Error(`APIエラー (${res.status}): ${txt.slice(0,200)}`);
+  }
+  const json=await res.json();
+  const cand=json?.candidates?.[0];
+  const text=cand?.content?.parts?.[0]?.text;
+  if(!text){
+    const reason=cand?.finishReason||"SAFETY_BLOCK";
+    throw new Error(`BLOCKED:${reason}`);
+  }
+  return text.trim();
+}
+
+function splitReplies(raw){
+  if(!state.splitReply) return [raw];
+  const chunks=raw.split(/\n{2,}/).map(s=>s.trim()).filter(Boolean);
+  if(chunks.length>=2) return chunks.slice(0,3);
+  const lines=raw.split(/\n/).map(s=>s.trim()).filter(Boolean);
+  if(lines.length>=2&&raw.length>24) return lines.slice(0,3);
+  return [raw];
+}
+
+function renderOverlay(){
+  const ov=document.getElementById("overlay");
+  if(camoMode){
+    ov.innerHTML=`<div class="camo" onclick="toggleCamo()">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>📝 買い物・タスクメモ</h2>
+        <span style="font-size:12px;color:#888">タップで戻る</span>
+      </div>
+      <ul>
+        <li>牛乳・卵・食パン</li>
+        <li>シャンプー詰め替え</li>
+        <li>クリーニング受け取り（金曜まで）</li>
+        <li>公共料金の振込確認</li>
+      </ul>
+    </div>`;
+    return;
+  }
+  if(locked){
+    ov.innerHTML=`<div class="lock">
+      <div style="font-size:28px">🔒</div>
+      <div style="font-size:15px;font-weight:700">パスコードを入力</div>
+      <input type="password" inputmode="numeric" maxlength="4" id="pinInp" placeholder="••••" oninput="checkPin(this.value)">
+      <div id="pinErr" style="font-size:12px;color:#ff8fa8;height:16px"></div>
+    </div>`;
+    setTimeout(()=>document.getElementById("pinInp")?.focus(),50);
+    return;
+  }
+  ov.innerHTML="";
+}
+
+function toggleCamo(){camoMode=!camoMode;renderOverlay();}
+function checkPin(val){
+  if(val.length===4){
+    if(val===state.passcode){locked=false;renderOverlay();}
+    else{
+      document.getElementById("pinErr").textContent="パスコードが違います";
+      document.getElementById("pinInp").value="";
+    }
+  }
+}
+
+function render(){
+  applyTheme();
+  renderOverlay();
+  const app=document.getElementById("app");
+  if(view.page==="list"){
+    const rows=state.chars.map(ch=>{
+      const msgs=state.chats[ch.id]||[];
+      const last=msgs.filter(m=>!m.isError).slice(-1)[0];
+      const mood=MOODS[ch.mood||0]||MOODS[0];
+      return `<div class="item" onclick="openChat('${esc(ch.id)}')">
+        ${avatarHtml(ch,"")}
+        <div class="meta">
+          <div class="mtop">
+            <span class="name">${esc(ch.name)} <span style="font-size:11px;color:var(--acc);font-weight:600">♥${mood.label}</span></span>
+            <span class="time">${esc(last?last.time:"")}</span>
+          </div>
+          <div class="prev">${esc(last?last.text:(ch.role||"トークを始める"))}</div>
+        </div>
+      </div>`;
+    }).join("");
+    app.innerHTML=`
+      <div class="bar">
+        <div class="title">トーク</div>
+        <div class="row">
+          <button class="sec" onclick="openCharModal()">＋ 追加</button>
+          <button class="icon" onclick="toggleTheme()" title="テーマ切替">${state.night?"🌙":"☀️"}</button>
+          <button class="icon" onclick="toggleCamo()" title="緊急隠し画面">👁</button>
+          <button class="icon" onclick="openSettings()" title="設定">⚙</button>
+        </div>
+      </div>
+      <div class="list">${rows}</div>
+    `;
+  }else{
+    const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+    const msgs=state.chats[ch.id]||[];
+    const mood=MOODS[ch.mood||0]||MOODS[0];
+    const sit=SITUATIONS.find(s=>s.id===ch.situation)||SITUATIONS[0];
+    const bgStyle=ch.bg?`style="background-image:url('${esc(ch.bg)}')"`:``;
+
+    const bodyHtml=msgs.length?msgs.map((m,idx)=>{
+      if(m.isError){
+        const isBlk=m.text.startsWith("BLOCKED:");
+        return `<div class="err">
+          <div>${isBlk?"安全フィルターに引っかかりました（表現が強すぎた可能性があります）":esc(m.text)}</div>
+          ${isBlk?`<div style="margin-top:6px"><button class="pri" onclick="softRetry()">ニュアンスを保ってマイルドに再送信</button></div>`:""}
+        </div>`;
+      }
+      const isMe=m.role==="user";
+      const bubCls=m.isStamp?"bub stamp":"bub";
+      const metaHtml=isMe?`${m.read?"既読<br>":""}${esc(m.time||"")}`:`${esc(m.time||"")}`;
+      return `<div class="msg ${isMe?"me":"other"}">
+        ${isMe?"":avatarHtml(ch,"sm")}
+        <div class="col">
+          ${isMe?"":`<div class="sname">${esc(ch.name)}</div>`}
+          <div class="bwrap">
+            <div class="${bubCls}" onclick="openMsgMenu(${idx})">${esc(m.text)}</div>
+            <div class="mmeta">${metaHtml}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join(""):`<div class="date">${todayStr()}</div>`;
+
+    const typingHtml=isTyping?`<div class="msg other">${avatarHtml(ch,"sm")}<div class="typing"><span></span><span></span><span></span></div></div>`:"";
+    const stampBtns=STAMPS.map(s=>`<button onclick="sendStamp('${s}')">${s}</button>`).join("");
+
+    app.innerHTML=`
+      <div class="bar chat">
+        <div class="row">
+          <button class="icon" onclick="goList()">‹</button>
+          ${avatarHtml(ch,"sm")}
+          <div style="min-width:0">
+            <div class="title">${esc(ch.name)}</div>
+            <div class="sub">${esc(ch.role||"オンライン")}</div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="sec" onclick="openCharModal('${esc(ch.id)}')">設定</button>
+          <button class="icon" onclick="toggleCamo()" title="緊急隠し画面">👁</button>
+        </div>
+      </div>
+      <div class="subbar">
+        <div class="moodpill" onclick="cycleMood('${esc(ch.id)}')">
+          <span>♥ ${mood.label}</span>
+          <div class="moodbar"><div class="moodfill" style="width:${mood.pct}%"></div></div>
+        </div>
+        <div class="sitpill" onclick="cycleSit('${esc(ch.id)}')">
+          📍 ${esc(sit.label)}
+        </div>
+        <button class="sec" style="font-size:11px;padding:4px 8px" onclick="clearChat('${esc(ch.id)}')">履歴消去</button>
+      </div>
+      <div class="scroll" id="scroll" ${bgStyle}>${bodyHtml}${typingHtml}</div>
+      <div class="stamps ${showStamps?"show":""}" id="stamps">${stampBtns}</div>
+      <div class="inputbar">
+        <button class="icon" onclick="toggleStamps()">😊</button>
+        <textarea id="inp" rows="1" placeholder="メッセージを入力" oninput="autoGrow(this)" onkeydown="onKey(event)"></textarea>
+        <button class="send" id="sendBtn" onclick="sendMsg()">➤</button>
+      </div>
+    `;
+    const sc=document.getElementById("scroll");
+    if(sc) sc.scrollTop=sc.scrollHeight;
+  }
+}
+
+function toggleTheme(){state.night=!state.night;saveState();render();}
+function openChat(id){showStamps=false;isTyping=false;view={page:"chat",chatId:id};render();}
+function goList(){showStamps=false;isTyping=false;view={page:"list",chatId:null};render();}
+function toggleStamps(){showStamps=!showStamps;render();}
+function autoGrow(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,110)+"px";}
+function onKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg();}}
+
+function cycleMood(id){
+  const ch=state.chars.find(c=>c.id===id);
+  if(!ch) return;
+  ch.mood=((ch.mood||0)+1)%MOODS.length;
+  saveState();render();
+}
+function cycleSit(id){
+  const ch=state.chars.find(c=>c.id===id);
+  if(!ch) return;
+  const idx=SITUATIONS.findIndex(s=>s.id===ch.situation);
+  ch.situation=SITUATIONS[(idx+1)%SITUATIONS.length].id;
+  saveState();render();
+}
+
+async function deliverReplies(ch,rawText){
+  const parts=splitReplies(rawText);
+  for(let i=0;i<parts.length;i++){
+    if(i>0){
+      isTyping=true;render();
+      await new Promise(r=>setTimeout(r,650+Math.min(parts[i].length*25,900)));
+    }
+    isTyping=false;
+    state.chats[ch.id].push({role:"model",text:parts[i],time:nowTime()});
+    saveState();render();
+  }
+}
+
+async function executeTurn(ch,extraDirective){
+  isTyping=true;render();
+  try{
+    const reply=await callGemini(ch,state.chats[ch.id],extraDirective);
+    const userCount=state.chats[ch.id].filter(m=>m.role==="user").length;
+    if(userCount>0&&userCount%4===0&&(ch.mood||0)<3){
+      ch.mood=(ch.mood||0)+1;
+    }
+    await deliverReplies(ch,reply);
+  }catch(e){
+    isTyping=false;
+    state.chats[ch.id].push({role:"model",text:e.message||String(e),isError:true,time:nowTime()});
+    saveState();render();
+  }
+}
+
+async function sendPayload(text,isStamp){
+  const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+  if(!state.chats[ch.id]) state.chats[ch.id]=[];
+  state.chats[ch.id]=state.chats[ch.id].filter(m=>!m.isError);
+  const myMsg={role:"user",text,isStamp:!!isStamp,read:false,time:nowTime()};
+  state.chats[ch.id].push(myMsg);
+  saveState();showStamps=false;render();
+  setTimeout(()=>{myMsg.read=true;saveState();render();},400);
+  await executeTurn(ch,"");
+}
+
+function sendMsg(){
+  const inp=document.getElementById("inp");
+  if(!inp) return;
+  const text=inp.value.trim();
+  if(!text) return;
+  inp.value="";
+  sendPayload(text,false);
+}
+function sendStamp(s){sendPayload(s,true);}
+
+async function softRetry(){
+  const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+  if(!ch||!state.chats[ch.id]) return;
+  state.chats[ch.id]=state.chats[ch.id].filter(m=>!m.isError);
+  await executeTurn(ch,"【重要】直前のやり取りの官能的な雰囲気・甘い温度感は保ちつつ、直接的・露骨な単語は避けて、吐息や密着感・心の高ぶりを表現する上品かつ艶っぽい言い回しで返信すること。");
+}
+
+function openMsgMenu(idx){
+  const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+  const m=state.chats[ch.id]?.[idx];
+  if(!m||m.isError) return;
+  const isAi=m.role==="model";
+  openModal(`
+    <h3 style="margin:0 0 12px">メッセージ操作</h3>
+    <div style="font-size:13px;color:var(--sub);margin-bottom:12px;max-height:80px;overflow:auto">${esc(m.text)}</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${isAi?`
+        <button class="pri" onclick="regenFrom(${idx},'【追加指示】さっきよりさらに大胆に、距離を詰めて誘惑するように言い直して。')">🔥 もっと大胆に言い直させる</button>
+        <button class="sec" onclick="regenFrom(${idx},'【追加指示】さっきよりさらに甘く、とろけるような優しいトーンで言い直して。')">💕 もっと甘く言い直させる</button>
+        <button class="sec" onclick="regenFrom(${idx},'')">🔄 別の返信パターンでやり直す</button>
+      `:""}
+      <button class="red" onclick="deleteMsg(${idx})">🗑 このメッセージを削除</button>
+      <button class="sec" onclick="closeModal()">閉じる</button>
+    </div>
+  `);
+}
+
+async function regenFrom(idx,directive){
+  closeModal();
+  const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+  if(!ch||!state.chats[ch.id]) return;
+  state.chats[ch.id]=state.chats[ch.id].slice(0,idx);
+  saveState();
+  await executeTurn(ch,directive);
+}
+function deleteMsg(idx){
+  closeModal();
+  const ch=state.chars.find(c=>c.id===view.chatId)||state.chars[0];
+  if(!ch||!state.chats[ch.id]) return;
+  state.chats[ch.id].splice(idx,1);
+  saveState();render();
+}
+
+function clearChat(id){
+  if(!confirm("このトーク履歴を消去しますか？")) return;
+  state.chats[id]=[];saveState();render();
+}
+
+function openModal(html){
+  document.getElementById("sheet").innerHTML=html;
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal(){document.getElementById("modal").classList.remove("show");}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal") closeModal();});
+
+function openSettings(){
+  openModal(`
+    <h3 style="margin:0 0 12px">全体設定 [v8]</h3>
+    <div class="field">
+      <label>Gemini API キー</label>
+      <input type="password" id="cfgKey" value="${esc(state.apiKey)}" placeholder="AIza...">
+    </div>
+    <div class="field">
+      <label>使用モデル（空欄なら自動検出、入力すると固定）</label>
+      <input type="text" id="cfgModel" value="${esc(state.model)}" placeholder="gemini-3.5-flash-lite">
+    </div>
+    <div class="field">
+      <label>起動時の4桁パスコードロック（空欄ならロックなし）</label>
+      <input type="text" inputmode="numeric" maxlength="4" id="cfgPin" value="${esc(state.passcode)}" placeholder="例: 1234">
+    </div>
+    <div class="field" style="display:flex;align-items:center;justify-content:space-between">
+      <label style="margin:0">返信を2〜3通に分割して連投する演出</label>
+      <input type="checkbox" id="cfgSplit" ${state.splitReply?"checked":""} style="width:20px;height:20px">
+    </div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:10px">
+      <button class="sec" onclick="testConn()">接続テスト</button>
+      <div class="row">
+        <button class="sec" onclick="closeModal()">閉じる</button>
+        <button class="pri" onclick="saveSettings()">保存</button>
+      </div>
+    </div>
+    <div class="status" id="cfgStatus">設定を変更したら「保存」を押してください。</div>
+  `);
+}
+
+async function testConn(){
+  const k=document.getElementById("cfgKey").value.trim();
+  const manual=document.getElementById("cfgModel").value.trim();
+  const st=document.getElementById("cfgStatus");
+  if(!k){st.className="status ng";st.textContent="APIキーを入力してください。";return;}
+  st.className="status";st.textContent="接続テスト中...";
+  try{
+    const m=manual||await detectModel(k);
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(k)}`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:"こんにちは"}]}]})
+    });
+    if(!res.ok){
+      const txt=await res.text();
+      throw new Error(`エラー (${res.status}): ${txt.slice(0,160)}`);
+    }
+    resolvedModel=m;
+    document.getElementById("cfgModel").value=m;
+    st.className="status ok";
+    st.textContent=`接続成功！モデル: ${m}`;
+  }catch(e){
+    st.className="status ng";
+    st.textContent=e.message||String(e);
+  }
+}
+
+function saveSettings(){
+  state.apiKey=document.getElementById("cfgKey").value.trim();
+  state.model=document.getElementById("cfgModel").value.trim();
+  const pin=document.getElementById("cfgPin").value.trim();
+  state.passcode=/^\d{4}$/.test(pin)?pin:"";
+  state.splitReply=document.getElementById("cfgSplit").checked;
+  resolvedModel=state.model;
+  saveState();closeModal();render();
+}
+
+function openCharModal(id){
+  const ch=id?state.chars.find(c=>c.id===id):{id:"",name:"",role:"",callMe:"",mood:1,situation:"none",prompt:"",icon:"",bg:""};
+  tempIcon=ch.icon||"";
+  tempBg=ch.bg||"";
+  const moodOpts=MOODS.map(m=>`<option value="${m.lv}" ${(ch.mood||0)===m.lv?"selected":""}>${m.label}</option>`).join("");
+  const sitOpts=SITUATIONS.map(s=>`<option value="${s.id}" ${ch.situation===s.id?"selected":""}>${s.label}</option>`).join("");
+  openModal(`
+    <h3 style="margin:0 0 12px">${ch.id?"キャラ・秘密設定":"新しい相手を追加"}</h3>
+    <div style="text-align:center;margin-bottom:12px">
+      <div id="prevAv">${avatarHtml({name:ch.name||"友",icon:tempIcon},"lg")}</div>
+      <div class="row" style="justify-content:center;margin-top:6px">
+        <label class="picbtn">アイコン写真<input type="file" accept="image/*" style="display:none" onchange="pickIcon(this)"></label>
+        ${tempIcon?`<button class="sec" onclick="clearIcon()">戻す</button>`:""}
+      </div>
+    </div>
+    <div class="field">
+      <label>名前</label>
+      <input type="text" id="chName" value="${esc(ch.name)}" placeholder="例：美咲">
+    </div>
+    <div class="field">
+      <label>自分の呼び方（相手から何と呼ばれたいか）</label>
+      <input type="text" id="chCall" value="${esc(ch.callMe||"")}" placeholder="例：〇〇くん、ダーリン（空欄でもOK）">
+    </div>
+    <div class="field">
+      <label>関係性・ひとこと</label>
+      <input type="text" id="chRole" value="${esc(ch.role)}" placeholder="例：秘密の大人の関係">
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1">
+        <label>初期ムード</label>
+        <select id="chMood">${moodOpts}</select>
+      </div>
+      <div class="field" style="flex:1">
+        <label>シチュエーション</label>
+        <select id="chSit">${sitOpts}</select>
+      </div>
+    </div>
+    <div class="field">
+      <label>性格・口調の基本設定</label>
+      <textarea id="chPrompt" rows="4" placeholder="口調やキャラクターの基本設定">${esc(ch.prompt)}</textarea>
+    </div>
+    <div class="field">
+      <label>トーク背景画像</label>
+      <div class="row">
+        <label class="picbtn">背景写真<input type="file" accept="image/*" style="display:none" onchange="pickBg(this)"></label>
+        <button class="sec" onclick="clearBg()">戻す</button>
+        <span id="bgNote" style="font-size:12px;color:var(--acc)">${tempBg?"設定済み":""}</span>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      ${ch.id&&state.chars.length>1?`<button class="red" onclick="delChar('${esc(ch.id)}')">削除</button>`:`<span></span>`}
+      <div class="row">
+        <button class="sec" onclick="closeModal()">キャンセル</button>
+        <button class="pri" onclick="saveChar('${esc(ch.id)}')">保存</button>
+      </div>
+    </div>
+  `);
+}
+
+async function pickIcon(inp){
+  const f=inp.files&&inp.files[0];if(!f) return;
+  tempIcon=await resizeImage(f,240,0.82);
+  const n=document.getElementById("chName")?.value||"友";
+  document.getElementById("prevAv").innerHTML=avatarHtml({name:n,icon:tempIcon},"lg");
+}
+function clearIcon(){
+  tempIcon="";
+  const n=document.getElementById("chName")?.value||"友";
+  document.getElementById("prevAv").innerHTML=avatarHtml({name:n,icon:""},"lg");
+}
+async function pickBg(inp){
+  const f=inp.files&&inp.files[0];if(!f) return;
+  tempBg=await resizeImage(f,900,0.75);
+  const note=document.getElementById("bgNote");if(note) note.textContent="選択済み";
+}
+function clearBg(){
+  tempBg="";
+  const note=document.getElementById("bgNote");if(note) note.textContent="デフォルト";
+}
+
+function saveChar(id){
+  const name=document.getElementById("chName").value.trim()||"相手";
+  const callMe=document.getElementById("chCall").value.trim();
+  const role=document.getElementById("chRole").value.trim();
+  const mood=parseInt(document.getElementById("chMood").value,10)||0;
+  const situation=document.getElementById("chSit").value||"none";
+  const prompt=document.getElementById("chPrompt").value.trim()||"あなたは親密な女性。句点なしの短いタメ口で返す。";
+  if(id){
+    const idx=state.chars.findIndex(c=>c.id===id);
+    if(idx>-1) state.chars[idx]={...state.chars[idx],name,callMe,role,mood,situation,prompt,icon:tempIcon,bg:tempBg};
+  }else{
+    const nid="c"+Date.now();
+    state.chars.push({id:nid,name,callMe,role,mood,situation,prompt,icon:tempIcon,bg:tempBg});
+  }
+  saveState();closeModal();render();
+}
+
+function delChar(id){
+  state.chars=state.chars.filter(c=>c.id!==id);
+  delete state.chats[id];
+  saveState();closeModal();
+  view={page:"list",chatId:null};render();
+}
+
+render();
+</script>
+</body>
+</html>
